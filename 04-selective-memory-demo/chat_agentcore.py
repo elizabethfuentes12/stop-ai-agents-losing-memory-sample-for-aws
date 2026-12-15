@@ -2,9 +2,11 @@
 Interactive flight assistant, MANAGED MEMORY (Mechanism C: AgentCore Memory).
 
 Chat with an agent whose long-term memory is fully managed by Amazon Bedrock
-AgentCore Memory. You send raw turns (create_event); AWS's four built-in
-strategies (semantic / userPreference / summary / episodic) extract, embed, and
-index them for you. Nothing to tune, no pipeline to run.
+AgentCore Memory, wired through the same native Strands `MemoryManager` as
+mechanisms A and B (one `AgentCoreMemoryStore` per strategy). The manager sends
+the raw turns; AWS's four built-in strategies (semantic / userPreference /
+summary / episodic) extract, embed, and index them for you, and the manager
+injects what it recalls. Nothing to tune, no pipeline to run.
 
 The honest trade-off you will SEE here: extraction is asynchronous. Right after
 you speak, `/memory` may show nothing, because AgentCore is still extracting
@@ -20,6 +22,7 @@ Note: this creates an AgentCore memory named SelectiveMemoryDemo if missing
 use the notebook's cleanup cell for teardown.
 """
 
+import asyncio
 import os
 import sys
 import time
@@ -38,6 +41,7 @@ if not os.getenv("OPENAI_API_KEY"):
     sys.exit(1)
 
 from strands import Agent
+from strands.memory import MemoryManager
 # Using the OpenAI-compatible interface via the Strands SDK (not direct OpenAI usage).
 from strands.models.openai import OpenAIModel
 
@@ -53,14 +57,11 @@ MODEL = OpenAIModel(model_id="gpt-4o-mini")
 RECALL_QUERY = "traveler dietary restrictions travel preferences bookings and trip"
 
 
-def show_memory(memory_id, sids, actor, session) -> None:
+def show_memory(stores) -> None:
     """Retrieve what AgentCore has extracted so far, per strategy."""
     print("\n  🧠 AgentCore memory, per strategy (extraction is async, may lag ~1 min):")
     any_found = False
-    for name, sid in sids.items():
-        session_scoped = name in ("tripSummary", "episodes")
-        records = acm.retrieve(memory_id, sid, actor, RECALL_QUERY,
-                               session_id=session if session_scoped else None, top_k=10)
+    for name, records in asyncio.run(acm.read_stores(stores, RECALL_QUERY)).items():
         if records:
             any_found = True
             for r in records:
@@ -75,13 +76,13 @@ def show_memory(memory_id, sids, actor, session) -> None:
 def main() -> None:
     print("Ensuring the AgentCore memory exists (first run can take a few minutes)...")
     info = acm.ensure_memory()
-    memory_id, sids = info["memory_id"], info["strategy_ids"]
     actor = f"sam-{int(time.time())}"   # fresh actor per session -> clean namespaces
-    session = "chat-session"
+    stores = acm.create_stores(info, actor, "chat-session")
 
     agent = Agent(
         model=MODEL,
         system_prompt="You are a helpful flight assistant. Be concise, 2-3 sentences max.",
+        memory_manager=MemoryManager(stores=stores),
         callback_handler=None,
     )
 
@@ -98,22 +99,22 @@ def main() -> None:
         if user in ("/quit", "/exit"):
             break
         if user == "/memory":
-            show_memory(memory_id, sids, actor, session)
+            show_memory(stores)
             continue
         if user == "/wait":
             print("  waiting for AgentCore extraction (polling up to 7 min)...")
-            lag = acm.wait_for_extraction(memory_id, sids["facts"], actor,
-                                          "dietary restrictions travel preferences", timeout_s=420)
-            print(f"  extraction lag: {lag:.0f}s (a number AWS does not publish)" if lag
+            facts = next(s for s in stores if s.name == "facts")
+            lag = asyncio.run(acm.wait_for_extraction(
+                facts, "dietary restrictions travel preferences", timeout_s=420))
+            print(f"  extraction lag: {lag:.0f}s (a number AWS does not publish)" if lag is not None
                   else "  still nothing after 7 min")
-            show_memory(memory_id, sids, actor, session)
+            show_memory(stores)
             continue
 
-        # The chat model answers now; AgentCore stores the raw turn for managed extraction.
+        # The MemoryManager sends the raw turn to AgentCore within the call; extraction is async.
         reply = agent(user)
-        ms = acm.send_turn(memory_id, actor, session, "USER", user)
         print(f"\nassistant> {reply}")
-        print(f"  (turn sent to AgentCore in {ms:.0f} ms; extraction happens async in the background)")
+        print("  (turn sent to AgentCore; extraction happens async in the background)")
 
     print("Bye. AgentCore memory persists (delete it via the notebook cleanup cell).")
 

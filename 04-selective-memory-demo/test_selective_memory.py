@@ -19,8 +19,9 @@ selection prompt and the store:
       episodes), each with its OWN specialized ModelExtractor prompt and its OWN
       vector partition, AgentCore's per-strategy partitioning, built with the
       native SDK, on the backend you pick (VECTOR_BACKEND=s3|dynamodb).
-  C: Amazon Bedrock AgentCore Memory: send raw turns (create_event); the four
-      built-in strategies extract, embed, and index them managed. The fully
+  C: Amazon Bedrock AgentCore Memory on the same native MemoryManager: one
+      AgentCoreMemoryStore per built-in strategy sends raw turns (create_event);
+      the four strategies extract, embed, and index them managed. The fully
       managed counterpart to B.
 
 Ground truth planted in the conversation: 5 items that MUST be kept (2 facts,
@@ -230,74 +231,42 @@ def run_mechanism_b():
 
 
 def run_mechanism_c():
-    """C, Amazon Bedrock AgentCore Memory via the OFFICIAL Strands integration.
+    """C, Amazon Bedrock AgentCore Memory on the SAME native MemoryManager as A and B.
 
-    Uses AgentCoreMemorySessionManager + AgentCoreMemoryConfig + RetrievalConfig
-    (bedrock_agentcore.memory.integrations.strands): the agent persists each turn
-    and AgentCore's managed strategies extract into long-term records server-side.
-    RetrievalConfig.relevance_score is the managed noise filter (there is no prompt
-    to tune here, the criteria are AWS's, not yours).
+    The stores are AgentCoreMemoryStores (official integration,
+    bedrock_agentcore.memory.integrations.strands.memorystore), one per built-in
+    strategy namespace. The writer store sends each raw turn to AgentCore and the
+    managed strategies extract server-side. min_score per store is the managed noise
+    filter (there is no prompt to tune here, the criteria are AWS's, not yours).
     """
-    from bedrock_agentcore.memory.integrations.strands.config import (
-        AgentCoreMemoryConfig, RetrievalConfig)
-    from bedrock_agentcore.memory.integrations.strands.session_manager import (
-        AgentCoreMemorySessionManager)
-
     info = acm.ensure_memory()
-    memory_id = info["memory_id"]
     actor = f"sam-{int(time.time())}"          # fresh actor per run -> clean namespaces
-    session = f"selective-{int(time.time())}"
-
-    # One RetrievalConfig per strategy namespace. relevance_score filters out
-    # weakly-related records (the managed equivalent of tightening a prompt).
-    config = AgentCoreMemoryConfig(
-        memory_id=memory_id, actor_id=actor, session_id=session,
-        retrieval_config={
-            "/facts/{actorId}/":                    RetrievalConfig(top_k=10, relevance_score=0.3),
-            "/preferences/{actorId}/":              RetrievalConfig(top_k=10, relevance_score=0.3),
-            "/summaries/{actorId}/{sessionId}/":    RetrievalConfig(top_k=5,  relevance_score=0.5),
-            "/episodes/{actorId}/{sessionId}/":     RetrievalConfig(top_k=5,  relevance_score=0.5),
-        },
-    )
+    stores = acm.create_stores(info, actor, f"selective-{int(time.time())}")
+    agent = Agent(model=MODEL, system_prompt=SYSTEM_PROMPT,
+                  tools=[search_flights, book_flight, best_time_to_visit],
+                  memory_manager=MemoryManager(stores=stores), callback_handler=None)
 
     turn_ms = []
-    with AgentCoreMemorySessionManager(config, region_name=acm.REGION) as sm:
-        agent = Agent(model=MODEL, system_prompt=SYSTEM_PROMPT,
-                      tools=[search_flights, book_flight, best_time_to_visit],
-                      session_manager=sm)
-        for turn in CONVERSATION:
-            t0 = time.time()
-            agent(turn)                            # turn persisted by the session manager
-            turn_ms.append((time.time() - t0) * 1000)
+    for turn in CONVERSATION:
+        t0 = time.perf_counter()
+        agent(turn)                                # turn sent to AgentCore within the call
+        turn_ms.append((time.perf_counter() - t0) * 1000)
 
-    # Extraction is async and managed. Poll a strategy namespace until records
+    # Extraction is async and managed. Poll the facts store until records
     # appear, measuring how long until the memory is queryable.
-    lag = acm.wait_for_extraction(memory_id, info["strategy_ids"]["facts"], actor,
-                                  "dietary restrictions travel preferences", timeout_s=420)
+    facts = next(s for s in stores if s.name == "facts")
+    lag = asyncio.run(acm.wait_for_extraction(
+        facts, "dietary restrictions travel preferences", timeout_s=420))
 
-    NAMESPACES = {
-        "facts":       f"/facts/{actor}/",
-        "preferences": f"/preferences/{actor}/",
-        "tripSummary": f"/summaries/{actor}/{session}/",
-        "episodes":    f"/episodes/{actor}/{session}/",
-    }
-
-    def read_all():
-        """Read every strategy namespace (score-filtered) and score it."""
-        text, per = "", {}
-        for name, ns in NAMESPACES.items():
-            recs = acm.retrieve_by_namespace(memory_id, ns,
-                                             "traveler profile trip preferences",
-                                             top_k=10, min_score=0.3)
-            per[name] = len(recs)
-            text += " ".join(recs) + " "
-        return text, per
+    async def read_all():
+        """Read every strategy store (score-filtered) and score it."""
+        per = await acm.read_stores(stores, "traveler profile trip preferences")
+        return " ".join(" ".join(r) for r in per.values()), {k: len(v) for k, v in per.items()}
 
     # Extraction across the four strategies completes at different times. The
-    # waiter (in agentcore_memory, using a proper wait, not a bare sleep) re-reads
-    # and re-scores until the score stabilizes, so we score what AgentCore actually
-    # extracts, not a premature first read.
-    best, stored_text, per_ns = acm.wait_until_stable(read_all, score)
+    # waiter (in agentcore_memory) re-reads and re-scores until the score
+    # stabilizes, so we score what AgentCore actually extracts, not a premature first read.
+    best, stored_text, per_ns = asyncio.run(acm.wait_until_stable(read_all, score))
 
     result = best
     result.update({
@@ -308,7 +277,7 @@ def run_mechanism_c():
     print(f"  records per strategy: {per_ns}  (count is not a quality signal)")
     print(f"  selection recall: {result['kept']}/{result['kept_of']} kept (missed: {result['missed'] or 'none'})")
     print(f"  decoys kept out:  {len(DECOYS) - result['leaked']}/{len(DECOYS)} (leaked: {result['leaked_names'] or 'none'})")
-    print(f"  turn latency: {result['turn_ms']:.0f} ms/turn (create_event only) | queryable after: {lag:.0f}s" if lag else "  extraction timed out")
+    print(f"  turn latency: {result['turn_ms']:.0f} ms/turn (incl. create_event) | queryable after: {lag:.0f}s" if lag is not None else "  extraction timed out")
     return result
 
 

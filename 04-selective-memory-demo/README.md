@@ -232,12 +232,13 @@ stores = create_agentcore_memory_stores(
         {"name": "episodes", "namespace": "/episodes/{actorId}/{sessionId}/", "min_score": 0.5},
     ],
     extraction={"cadence": IntervalTrigger(turns=1)},   # the writer sends every turn
+    region_name=AWS_REGION,                              # the Region where the memory lives
 )
 agent = Agent(model=MODEL, memory_manager=MemoryManager(stores=stores))
 ```
 
 - **One writer per actor and session.** `create_event` goes to the shared `(memory, actor, session)` stream, so only `facts` is `writable`; AgentCore's strategies fan the extracted records out to all four namespaces.
-- **The store namespace must match the strategy namespace.** The store does not create the memory or its strategies. `create_stores()` reads the namespaces back from `get_memory`, so it works whether `ensure_memory()` or `infra/` created the memory.
+- **The store namespace must match the strategy namespace.** The store does not create the memory or its strategies. `create_stores()` reads the namespaces back from `get_memory`, so it works whether `ensure_memory()` or `infra/` created the memory. **Needs a live check on the `infra/` path:** the `infra/` custom resource puts episodic reflections under `/strategies/{memoryStrategyId}/actors/{actorId}`, a different namespace from the episodes themselves, and the `episodes` store recalls only the first namespace. With an `infra/`-created memory, reflections may not be recalled; the memory `ensure_memory()` creates keeps both under `/episodes/`.
 - **Use `min_score`** to keep only records above a relevance threshold per namespace.
 - **Need conversation history too?** Long-term memory is the store's job; to persist and restore the conversation itself, add a [`SnapshotSessionManager`](https://strandsagents.com/docs/user-guide/sdk/agents/session-management/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
 - **Extraction is asynchronous.** The memory became queryable ~20-55 s after the turn (measured, polling until it settled). Plan for eventual consistency.
@@ -267,7 +268,7 @@ agent = Agent(model=MODEL, memory_manager=MemoryManager(stores=stores))
 | Wrong AWS account picked up | `AWS_BEARER_TOKEN*` env vars override profiles; the demo drops them |
 | A or B keeps a decoy / misses a keeper | The `ModelExtractor` system prompt is the policy: tune the selection prompts in `test_selective_memory.py` (or the matching `chat_*.py`) |
 
-**Tested versions:** Strands Agents 1.55.1, boto3 1.43.94 (the DynamoDB `SearchVectors` API needs boto3 ≥ 1.43.72), Titan Text Embeddings V2, AgentCore Memory API (2026). Pinned in `requirements.txt`: Strands Agents 1.69.0, bedrock-agentcore 1.30.0, boto3 1.45.0 (imports checked offline; mechanism C on `AgentCoreMemoryStore` still needs a live re-run).
+**Tested versions** (pinned in `requirements.txt`): Strands Agents 1.69.0, bedrock-agentcore 1.30.0, boto3 1.45.0 (the DynamoDB `SearchVectors` API needs boto3 ≥ 1.43.72), Titan Text Embeddings V2. Mechanism C results on `AgentCoreMemoryStore` are pending a re-measure on this set (see the \* note under the results table).
 
 ---
 

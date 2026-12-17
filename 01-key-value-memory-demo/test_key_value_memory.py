@@ -189,21 +189,21 @@ def ensure_bucket(s3, bucket: str) -> None:
     """
     try:
         s3.head_bucket(Bucket=bucket)
-        return
     except s3.exceptions.ClientError:
-        pass
-    region = s3.meta.region_name or "us-east-1"
-    params = {"Bucket": bucket}
-    if region != "us-east-1":
-        params["CreateBucketConfiguration"] = {"LocationConstraint": region}
-    s3.create_bucket(**params)
-    s3.put_public_access_block(
-        Bucket=bucket,
-        PublicAccessBlockConfiguration={
-            "BlockPublicAcls": True, "IgnorePublicAcls": True,
-            "BlockPublicPolicy": True, "RestrictPublicBuckets": True,
-        },
-    )
+        region = s3.meta.region_name or "us-east-1"
+        params = {"Bucket": bucket}
+        if region != "us-east-1":
+            params["CreateBucketConfiguration"] = {"LocationConstraint": region}
+        s3.create_bucket(**params)
+        s3.put_public_access_block(
+            Bucket=bucket,
+            PublicAccessBlockConfiguration={
+                "BlockPublicAcls": True, "IgnorePublicAcls": True,
+                "BlockPublicPolicy": True, "RestrictPublicBuckets": True,
+            },
+        )
+        print(f"  created private bucket s3://{bucket} in {region}")
+    # Applied on every run so buckets created before this policy existed get it too.
     s3.put_bucket_policy(Bucket=bucket, Policy=json.dumps({
         "Version": "2012-10-17",
         "Statement": [{
@@ -212,7 +212,6 @@ def ensure_bucket(s3, bucket: str) -> None:
             "Condition": {"Bool": {"aws:SecureTransport": "false"}},
         }],
     }))
-    print(f"  created private bucket s3://{bucket} in {region}")
 
 
 def run_test_4_s3_persistence():

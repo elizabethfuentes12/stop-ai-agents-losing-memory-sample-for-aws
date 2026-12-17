@@ -89,7 +89,7 @@ Any other Strands-supported provider (Anthropic, Ollama, ...) works the same way
 DUFFEL_API_KEY=duffel_test_...
 ```
 
-Climate data ([Open-Meteo](https://open-meteo.com), CC-BY 4.0; geocoding by GeoNames) needs no key. If the Duffel sandbox is briefly unreachable, the demo falls back to offers captured once from the live API (`fallback_offers.json`), real data either way.
+Climate data ([Open-Meteo](https://open-meteo.com), CC-BY 4.0; geocoding by GeoNames) needs no key. If the Duffel sandbox is briefly unreachable, the demo falls back to offers captured once from the live API (`fallback_offers.json`) for the same route and departure date. Dates without a captured fare fail with an error, not with other dates' flights.
 
 **Test 4 (optional): Amazon S3 session storage.** Set AWS credentials (`aws configure`) and choose a bucket name in `.env`. **The demo creates the bucket if it doesn't exist** (private, public access blocked):
 

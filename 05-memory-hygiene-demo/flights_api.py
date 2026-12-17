@@ -141,7 +141,7 @@ def search_offers(origin: str, destination: str, departure_date: str,
         except requests.RequestException:
             if attempt < _RETRIES - 1:
                 threading.Event().wait(2 * (attempt + 1))
-    return _fallback_offers(origin, destination, cabin_class, max_results)
+    return _fallback_offers(origin, destination, departure_date, cabin_class, max_results)
 
 
 def get_offer(offer_id: str) -> dict | None:
@@ -183,22 +183,24 @@ def get_offer(offer_id: str) -> dict | None:
     return None
 
 
-def _fallback_offers(origin: str, destination: str, cabin_class: str, max_results: int) -> list[dict]:
-    """Captured-once offers, used only when the sandbox is unreachable."""
+def _fallback_offers(origin: str, destination: str, departure_date: str, cabin_class: str,
+                    max_results: int) -> list[dict]:
+    """Captured-once offers for the same route and date, used only when the sandbox is unreachable."""
     route = f"{origin.upper()}-{destination.upper()}"
     try:
         with open(_FALLBACK_FILE, encoding="utf-8") as f:
             captured = json.load(f)
     except (OSError, json.JSONDecodeError):
         captured = {}
-    offers = captured.get(route, [])
+    offers = [o for o in captured.get(route, [])
+              if o["slices"][0]["segments"][0]["departing_at"][:10] == departure_date]
     if offers:
         print(f"    (Duffel unavailable for {route}; using offers captured on {captured.get('_captured_on', '?')})")
         for o in offers:
             o["cabin"] = cabin_class
         return offers[:max_results]
     raise RuntimeError(
-        f"Duffel sandbox unreachable and no captured fallback exists for {route}. "
+        f"Duffel sandbox unreachable and no captured fallback exists for {route} on {departure_date}. "
         f"Check your network and DUFFEL_API_KEY, or capture a fallback with capture_fallback()."
     )
 

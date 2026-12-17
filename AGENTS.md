@@ -27,5 +27,5 @@ uv run python <script>.py
 
 ## Current state
 
-- Flight searches use the Duffel sandbox and fall back to `fallback_offers.json` when the live call fails. The fallback offers still carry 2026 dates; refresh them when re-capturing.
+- Flight searches use the Duffel sandbox and fall back to `fallback_offers.json` when the live call fails. The fallback only serves offers whose departure date matches the query; offline 2027 searches raise instead of returning 2026 flights. Re-capture to cover 2027 dates.
 - Demo 04 mechanism C creates its AgentCore Memory through CloudFormation (`AWS::BedrockAgentCore::Memory`). Stacks built with the old custom-resource Lambdas must be destroyed before redeploying.

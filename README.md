@@ -47,6 +47,8 @@ Without `agent.state`, the agent has no mechanism to learn from user actions: to
 | 3 | `FileSessionManager` | Yes | Yes (local disk) |
 | 4 | `S3SessionManager` | Yes | Yes (Amazon S3) |
 
+Rows 3 and 4 are the earlier ladder: `FileSessionManager` and `S3SessionManager` were removed in Strands v2.0.0. Use `SnapshotSessionManager` for the same persistence (see demo 01).
+
 ```python
 @tool(context=True)
 def book_flight(offer_id: str, tool_context: ToolContext) -> str:

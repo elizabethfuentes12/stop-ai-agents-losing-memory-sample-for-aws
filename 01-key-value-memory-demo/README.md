@@ -8,7 +8,7 @@ Based on research:
 - [MemoryOS of AI Agent](https://arxiv.org/abs/2506.06326) (Kang et al., 2025)
 - [Cognitive Memory in Large Language Models](https://arxiv.org/abs/2504.02441) (Shan et al., 2025)
 
-This demo implements memory patterns using the [Strands Agents SDK](https://github.com/strands-agents/sdk-python) (1.55.1). Memory lives entirely in the agent harness (`agent.state` plus a session manager); there is no external memory service. The system prompt states role and conciseness only; each tool's purpose lives in its own docstring.
+This demo implements memory patterns using the [Strands Agents SDK](https://github.com/strands-agents/harness-sdk) (1.55.1). Memory lives entirely in the agent harness (`agent.state` plus a session manager); there is no external memory service. The system prompt states role and conciseness only; each tool's purpose lives in its own docstring.
 
 ---
 
@@ -267,8 +267,8 @@ agent = Agent(
 - [MemGPT: Towards LLMs as Operating Systems](https://arxiv.org/abs/2310.08560) (Packer et al., 2023)
 
 ### Implementation Resources
-- [Strands Agent State](https://github.com/strands-agents/sdk-python#agent-state): State management API used in this demo
-- [Strands Session Management](https://github.com/strands-agents/sdk-python#sessions): Cross-session persistence
+- [Strands Agent State](https://github.com/strands-agents/harness-sdk#agent-state): State management API used in this demo
+- [Strands Session Management](https://github.com/strands-agents/harness-sdk#sessions): Cross-session persistence
 
 ---
 

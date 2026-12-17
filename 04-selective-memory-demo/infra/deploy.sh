@@ -7,8 +7,7 @@
 #   - Amazon Bedrock AgentCore Memory with 4 built-in strategies (Mechanism C)
 #
 # After deploy, VECTOR_BUCKET and AGENTCORE_MEMORY_NAME are written to ../.env.
-# AgentCore Memory creation is asynchronous, the Lambda polls until ACTIVE
-# (can take up to ~10 minutes). Run `cdk destroy` to tear everything down.
+# AgentCore Memory creation is asynchronous and can take several minutes. Run `cdk destroy` to tear everything down.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -38,19 +37,6 @@ if command -v uv &>/dev/null; then
 else
   pip install -q -r requirements.txt
 fi
-
-# ── Build the boto3 layer ─────────────────────────────────────────────────────
-echo "Building boto3>=1.43.72 Lambda layer..."
-rm -rf layers/boto3-layer/python
-mkdir -p layers/boto3-layer/python
-pip install boto3==1.43.72 \
-  -t layers/boto3-layer/python \
-  --no-deps \
-  --quiet
-pip install botocore==1.43.72 s3transfer urllib3 jmespath python-dateutil six \
-  -t layers/boto3-layer/python \
-  --quiet
-echo "Layer built."
 
 # ── CDK bootstrap (idempotent, safe to run every time) ─────────────────────
 cdk bootstrap "aws://$ACCOUNT/$REGION" --quiet

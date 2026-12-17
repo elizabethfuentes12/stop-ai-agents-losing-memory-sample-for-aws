@@ -36,21 +36,6 @@ else
   pip install -q -r requirements.txt
 fi
 
-# ── Build the boto3 layer (pure Python, no Docker needed) ───────────────────
-# This layer overrides the Lambda runtime's boto3 to get SearchVectors (DynamoDB)
-# and the S3 Vectors APIs, both added in boto3>=1.43.72.
-echo "Building boto3>=1.43.72 Lambda layer..."
-rm -rf layers/boto3-layer/python
-mkdir -p layers/boto3-layer/python
-pip install boto3==1.43.72 \
-  -t layers/boto3-layer/python \
-  --no-deps \
-  --quiet
-pip install botocore==1.43.72 s3transfer urllib3 jmespath python-dateutil six \
-  -t layers/boto3-layer/python \
-  --quiet
-echo "Layer built."
-
 # ── CDK bootstrap (idempotent, safe to run every time) ─────────────────────
 cdk bootstrap "aws://$ACCOUNT/$REGION" --quiet
 

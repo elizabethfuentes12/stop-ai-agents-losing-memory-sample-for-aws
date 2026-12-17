@@ -1,50 +1,69 @@
-import aws_cdk as cdk
-from aws_cdk import Stack, CfnOutput, aws_lambda as lambda_
+from aws_cdk import Aws, CfnOutput, RemovalPolicy, Stack, aws_bedrockagentcore as agentcore, aws_s3vectors as s3vectors
 from constructs import Construct
-from lambdas import AgentCoreLambdas
-from custom_resources import AgentCoreResources
+
+# One S3 Vectors index per memory type for the selective-memory extractor (Mechanism B).
+EXTRACTOR_INDEXES = ["selective-facts", "selective-prefs", "selective-summary", "selective-episodes"]
 
 
 class AgentCoreStack(Stack):
     """Stack for Demo 04, AgentCore Memory (4 strategies) + S3 Vectors extractor indexes.
 
-    Both services use Lambda-backed Custom Resources (no native CloudFormation support).
-    The Lambda bundles boto3>=1.43.72 via a pre-built layer.
-
-    Account and region are resolved at deploy time from the active credentials.
+    Native CloudFormation resources. Account and region are resolved at deploy time
+    from the active credentials.
     """
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        # boto3 layer built by deploy.sh before cdk deploy
-        boto3_layer = lambda_.LayerVersion(
-            self, "Boto3Layer",
-            code=lambda_.Code.from_asset("layers/boto3-layer"),
-            compatible_runtimes=[lambda_.Runtime.PYTHON_3_12],
-            compatible_architectures=[lambda_.Architecture.ARM_64],
-            description="boto3>=1.43.72, S3 Vectors and AgentCore Memory APIs",
+        vector_bucket = s3vectors.CfnVectorBucket(
+            self, "VectorBucket",
+            vector_bucket_name=f"agent-memory-demo-vectors-{Aws.ACCOUNT_ID}",
         )
+        for index_name in EXTRACTOR_INDEXES:
+            index = s3vectors.CfnIndex(
+                self, "Index" + "".join(word.capitalize() for word in index_name.split("-")),
+                vector_bucket_name=vector_bucket.vector_bucket_name,
+                index_name=index_name,
+                data_type="float32",
+                dimension=1024,
+                distance_metric="cosine",
+            )
+            index.add_resource_dependency(vector_bucket)
+            index.apply_removal_policy(RemovalPolicy.DESTROY)
+        vector_bucket.apply_removal_policy(RemovalPolicy.DESTROY)
 
-        lambdas = AgentCoreLambdas(self, "Lambdas", boto3_layer=boto3_layer)
-
-        resources = AgentCoreResources(
-            self, "AgentCore",
-            cr_handler=lambdas.cr_handler,
-            # No account ID hardcoded, CDK Fn.sub resolves ${AWS::AccountId} at deploy time.
-            vector_bucket_name=cdk.Fn.sub("agent-memory-demo-vectors-${AWS::AccountId}"),
-            memory_name="SelectiveMemoryDemo",
-            embed_dims=1024,
+        # Strategy names and reflection namespace match what the demo code reads back by name.
+        memory = agentcore.CfnMemory(
+            self, "AgentCoreMemory",
+            name="SelectiveMemoryDemo",
+            description="Selective-memory demo, 4 built-in strategies",
+            event_expiry_duration=7,
+            memory_strategies=[
+                agentcore.CfnMemory.MemoryStrategyProperty(
+                    semantic_memory_strategy=agentcore.CfnMemory.SemanticMemoryStrategyProperty(name="facts")),
+                agentcore.CfnMemory.MemoryStrategyProperty(
+                    user_preference_memory_strategy=agentcore.CfnMemory.UserPreferenceMemoryStrategyProperty(name="preferences")),
+                agentcore.CfnMemory.MemoryStrategyProperty(
+                    summary_memory_strategy=agentcore.CfnMemory.SummaryMemoryStrategyProperty(name="tripSummary")),
+                agentcore.CfnMemory.MemoryStrategyProperty(
+                    episodic_memory_strategy=agentcore.CfnMemory.EpisodicMemoryStrategyProperty(
+                        name="episodes",
+                        reflection_configuration=agentcore.CfnMemory.EpisodicReflectionConfigurationInputProperty(
+                            namespaces=["/strategies/{memoryStrategyId}/actors/{actorId}"],
+                        ),
+                    )),
+            ],
         )
+        memory.apply_removal_policy(RemovalPolicy.DESTROY)
 
         CfnOutput(self, "VectorBucketName",
-                  value=resources.vector_bucket_name,
+                  value=vector_bucket.vector_bucket_name,
                   description="Set as VECTOR_BUCKET in the demo .env file")
 
         CfnOutput(self, "AgentCoreMemoryName",
-                  value=resources.agentcore_memory_name,
+                  value="SelectiveMemoryDemo",
                   description="Set as AGENTCORE_MEMORY_NAME in the demo .env file")
 
         CfnOutput(self, "AgentCoreMemoryId",
-                  value=resources.agentcore_memory_id,
+                  value=memory.attr_memory_id,
                   description="The full AgentCore memory ID (includes the suffix)")

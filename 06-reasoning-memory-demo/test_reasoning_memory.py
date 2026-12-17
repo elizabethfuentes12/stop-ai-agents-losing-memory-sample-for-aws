@@ -75,7 +75,7 @@ def run_test_1_no_trace():
     agent = Agent(model=MODEL, system_prompt=SYSTEM_PROMPT,
                   tools=[kv.search_flights, kv.check_fare_alert],
                   session_manager=_sm("no-trace"), callback_handler=None)
-    agent("Find me a flight JFK to Madrid on 2026-10-15 and pick the best option.")
+    agent("Find me a flight JFK to Madrid on 2027-10-15 and pick the best option.")
     restarted = Agent(model=MODEL, system_prompt=SYSTEM_PROMPT,
                       tools=[kv.search_flights, kv.check_fare_alert],
                       session_manager=_sm("no-trace"), callback_handler=None)
@@ -94,7 +94,7 @@ def run_test_2_recorder():
                   tools=[kv.search_flights, kv.check_fare_alert, kv.why_did_i],
                   hooks=[kv.DecisionTraceRecorder()],
                   session_manager=_sm("recorder"), callback_handler=None)
-    agent("Find me a flight JFK to Madrid on 2026-10-15 and pick the best option.")
+    agent("Find me a flight JFK to Madrid on 2027-10-15 and pick the best option.")
     recorded = sum(len(t["steps"]) for t in (agent.state.get(kv.TRACES_KEY) or []))
     _rule(f"recorder captured {recorded} step(s) with zero tool changes", recorded >= 1)
     restarted = Agent(model=MODEL, system_prompt=SYSTEM_PROMPT,
@@ -111,14 +111,14 @@ def run_test_2_recorder():
 # The live prompts for the graph track: a travel-planning session. Some read the
 # fare-alerts feed, some read weather. No hardcoded outcomes; the agent decides.
 GRAPH_PROMPTS = [
-    "Find me a flight from JFK to Madrid on 2026-10-15 and pick the best option.",
-    "Now find me a flight from JFK to Tokyo on 2026-10-20 and pick the best.",
+    "Find me a flight from JFK to Madrid on 2027-10-15 and pick the best option.",
+    "Now find me a flight from JFK to Tokyo on 2027-10-20 and pick the best.",
     "Is there a fare alert on the JFK to Madrid route right now?",
     "What is the best time of year to visit Tokyo?",
     "What should I pack for Madrid in October?",
     "Check the fare alert for JFK to London.",
     "When should I visit Madrid for good weather?",
-    "Find me a flight from JFK to Paris on 2026-11-01 and pick the best.",
+    "Find me a flight from JFK to Paris on 2027-11-01 and pick the best.",
     "Any fare alert on JFK to Paris?",
     "What is the weather like in Tokyo in October?",
 ]

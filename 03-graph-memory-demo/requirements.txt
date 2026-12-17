@@ -1,8 +1,8 @@
-strands-agents[openai]>=1.56.0
-neo4j-graphrag[openai]>=1.18.0
-neo4j>=5.28.0
-openai>=1.100.0
-requests>=2.31.0
-python-dotenv>=1.0.0
-matplotlib>=3.8.0
-jupyter>=1.0.0
+strands-agents[openai]==1.69.0
+neo4j-graphrag[openai]==1.24.0
+neo4j==6.4.1
+openai==3.69.1
+requests==2.34.2
+python-dotenv==1.2.4
+matplotlib==3.11.2
+jupyter==1.1.1

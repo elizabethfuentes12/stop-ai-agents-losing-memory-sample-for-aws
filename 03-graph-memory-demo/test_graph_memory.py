@@ -236,7 +236,7 @@ if __name__ == "__main__":
         print("\n  Key insight: similarity finds related pieces; only traversal connects them.")
         print("  Graph memory answers multi-hop questions that flat/semantic memory cannot.")
         print("\n  Research: https://arxiv.org/abs/2601.03236 (MAGMA, multi-graph agentic memory)")
-        print("  Strands:  https://github.com/strands-agents/sdk-python")
+        print("  Strands:  https://github.com/strands-agents/harness-sdk")
         print("  Neo4j:    https://neo4j.com/docs/neo4j-graphrag-python/")
     finally:
         driver.close()

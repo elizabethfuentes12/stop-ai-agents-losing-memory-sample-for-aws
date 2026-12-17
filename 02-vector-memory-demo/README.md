@@ -4,7 +4,7 @@
 
 **Solution:** Semantic search: embed each memory once at write time, embed the question at query time, retrieve by cosine similarity. You prototype the idea locally with [FAISS](https://github.com/facebookresearch/faiss) (an in-process library, zero infrastructure), then move to a managed store for anything that has to survive a restart. On AWS that store is **Amazon S3 Vectors**. The notebook runs the same memories through a key-value baseline, FAISS, and S3 Vectors, so the vector backends return the same answer and the choice is about where the vectors live.
 
-This demo uses [Strands Agents](https://github.com/strands-agents/sdk-python) (1.55.1), [FAISS](https://github.com/facebookresearch/faiss), [Amazon S3 Vectors](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), and [Amazon Titan Text Embeddings V2](https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) (1024 dims).
+This demo uses [Strands Agents](https://github.com/strands-agents/harness-sdk) (1.55.1), [FAISS](https://github.com/facebookresearch/faiss), [Amazon S3 Vectors](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), and [Amazon Titan Text Embeddings V2](https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) (1024 dims).
 
 ---
 
@@ -179,7 +179,7 @@ For SaaS memory on S3 Vectors with per-tenant isolation (one index per tenant, I
 - [FAISS](https://github.com/facebookresearch/faiss)
 - [Zep: Temporal Knowledge Graph for Agent Memory](https://arxiv.org/abs/2501.13956) (Rasmussen et al., 2025)
 - [HippoRAG 2: From RAG to Memory](https://arxiv.org/abs/2502.14802) (Jimenez Gutierrez et al., 2025)
-- [Strands Agents SDK](https://github.com/strands-agents/sdk-python)
+- [Strands Agents SDK](https://github.com/strands-agents/harness-sdk)
 
 ---
 

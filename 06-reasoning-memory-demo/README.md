@@ -14,7 +14,7 @@ Related research (traceability/provenance theme):
 - [MemWeaver: Weaving Hybrid Memories for Traceable Long-Horizon Agentic Reasoning](https://arxiv.org/abs/2601.18204) (Jan 2026)
 - [Less Context, More Accuracy: A Bi-Temporal Memory Engine for LLM Agents](https://arxiv.org/abs/2606.09900): the **Engram** system, Jun 2026; every stored fact keeps provenance and a supersession chain. Single-author preprint, cited for the design idea, not as peer-reviewed evidence.
 
-This demo uses [Strands Agents](https://github.com/strands-agents/sdk-python) for the agent harness and [Neo4j](https://neo4j.com/) for the graph track.
+This demo uses [Strands Agents](https://github.com/strands-agents/harness-sdk) for the agent harness and [Neo4j](https://neo4j.com/) for the graph track.
 
 > **The graph track uses Neo4j's official agent-memory SDK.** We do not hand-roll the graph schema. The graph track is built on [`neo4j-agent-memory`](https://neo4j.com/labs/agent-memory/) (Neo4j Labs), the official reasoning-memory SDK, so the schema, the writes, and the audit traversal are Neo4j's, not ours. Its [`Neo4jMemoryStore`](https://neo4j.com/labs/agent-memory/how-to/integrations/aws-strands/) (attached with `MemoryManager(stores=[...])`) is the preferred integration path for plain graph memory; here we use its **reasoning-traces** API directly, because decision traces are exactly what it records. It is a Neo4j Labs package (community-supported), not part of the Strands SDK core.
 
@@ -127,11 +127,11 @@ These same three queries are available in code as `trace_graph.VISUALIZE_QUERIES
 ### Prerequisites
 
 ```bash
-python --version   # Python 3.9+
+python --version   # Python 3.12+
 export OPENAI_API_KEY="your-key-here"
 ```
 
-Tests 1, 2, and 5 run with just the OpenAI key. Tests 3-4 also need a running **Neo4j** (Desktop, Docker, or Aura); see Demo 03 for setup options.
+Tests 1, 2, and 5 run with just the OpenAI key. Tests 3-4 also need a running **Neo4j** (Desktop or Aura); see Demo 03 for setup options.
 
 **AI Model Provider:** OpenAI by default; swap for [Amazon Bedrock](https://aws.amazon.com/bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), Anthropic, or Ollama via the model block in `test_reasoning_memory.py`.
 
@@ -247,8 +247,8 @@ This demo *audits* reasoning after the fact. The companion repo [stop-paying-for
 
 ### Framework Documentation
 
-- [Strands Agents SDK](https://github.com/strands-agents/sdk-python)
-- [Strands Agents: Hooks](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+- [Strands Agents SDK](https://github.com/strands-agents/harness-sdk)
+- [Strands Agents: Hooks](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [Neo4j agent-memory: reasoning traces](https://neo4j.com/labs/agent-memory/how-to/reasoning-traces/)
 - [Neo4j agent-memory: AWS Strands integration](https://neo4j.com/labs/agent-memory/how-to/integrations/aws-strands/)
 
@@ -256,7 +256,7 @@ This demo *audits* reasoning after the fact. The companion repo [stop-paying-for
 
 ## Pricing
 
-Tests 1, 2, 5 use only the model provider. Tests 3-4 add a Neo4j instance for the reasoning graph. Neo4j runs free locally (Desktop or Docker); the managed option (Aura) is billed. Check the current rates:
+Tests 1, 2, 5 use only the model provider. Tests 3-4 add a Neo4j instance for the reasoning graph. Neo4j runs free locally (Desktop); the managed option (Aura) is billed. Check the current rates:
 
 | Service | Used for | Pricing |
 |---------|----------|---------|

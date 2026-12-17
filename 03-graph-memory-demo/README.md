@@ -11,7 +11,7 @@ Based on research:
 - [MAGMA: A Multi-Graph based Agentic Memory Architecture for AI Agents](https://arxiv.org/abs/2601.03236), Jiang et al., 2026
 - [GRAVITY: Architecture-Agnostic Structured Anchoring for Long-Horizon Conversational Memory](https://arxiv.org/abs/2605.01688), Sun et al., 2026
 
-This demo uses [Strands Agents](https://github.com/strands-agents/sdk-python) for the agent harness and [Neo4j](https://neo4j.com/) with [`neo4j-graphrag`](https://neo4j.com/docs/neo4j-graphrag-python/) for graph memory. The graph is built by `SimpleKGPipeline`: an LLM reads text and extracts typed entities and relationships against a pinned schema, then merges duplicates. No hand-written `MERGE` statements, no regex triple extractor.
+This demo uses [Strands Agents](https://github.com/strands-agents/harness-sdk) for the agent harness and [Neo4j](https://neo4j.com/) with [`neo4j-graphrag`](https://neo4j.com/docs/neo4j-graphrag-python/) for graph memory. The graph is built by `SimpleKGPipeline`: an LLM reads text and extracts typed entities and relationships against a pinned schema, then merges duplicates. No hand-written `MERGE` statements, no regex triple extractor.
 
 > **Official integration.** This demo wires the two `neo4j-graphrag` retrievers by hand on purpose, to expose the retrieval mechanics (the `VectorRetriever` vs `VectorCypherRetriever` contrast is the whole point). For production, Neo4j Labs ships an official Strands integration, [`neo4j-agent-memory`](https://neo4j.com/labs/agent-memory/how-to/integrations/aws-strands/), that provides a `Neo4jSessionManager` you attach with `Agent(session_manager=...)` to auto-persist turns and inject graph memories. It is a Neo4j Labs package (community-supported), not part of the Strands SDK core, and it hides the low-level retrieval this demo teaches.
 
@@ -104,17 +104,16 @@ The `MemoryManager` owns *when* to extract (triggers), *how* to extract (the `Mo
 ### Prerequisites
 
 ```bash
-python --version   # Python 3.9+
+python --version   # Python 3.12+
 export OPENAI_API_KEY="your-key-here"
 ```
 
 You also need a running **Neo4j** (5.18.1+ or Aura). Options:
 
 - **Neo4j Desktop**: create a local instance and start it (default bolt port `7687`).
-- **Docker**: `docker run -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/your-password neo4j:latest`
 - **Neo4j Aura**: free tier; use the `neo4j+s://...` URI it gives you.
 
-**AI Model Provider:** This demo uses OpenAI by default. You can also use [Amazon Bedrock](https://aws.amazon.com/bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), Anthropic, or Ollama. See [supported model providers](https://strandsagents.com/docs/user-guide/concepts/model-providers/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+**AI Model Provider:** This demo uses OpenAI by default. You can also use [Amazon Bedrock](https://aws.amazon.com/bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), Anthropic, or Ollama. See [supported model providers](https://strandsagents.com/docs/user-guide/sdk/model-providers/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
 
 ### Installation
 
@@ -299,7 +298,7 @@ Gated on the library's own `supports_search_clause` (no `neo4j.conf` edit and no
 - [GAAMA: Graph Augmented Associative Memory for Agents](https://arxiv.org/abs/2603.27910), Paul et al., 2026
 - [MAGMA: A Multi-Graph based Agentic Memory Architecture for AI Agents](https://arxiv.org/abs/2601.03236), Jiang et al., 2026
 - [GRAVITY: Architecture-Agnostic Structured Anchoring for Long-Horizon Conversational Memory](https://arxiv.org/abs/2605.01688), Sun et al., 2026
-- [Strands Agents SDK](https://github.com/strands-agents/sdk-python)
+- [Strands Agents SDK](https://github.com/strands-agents/harness-sdk)
 - [neo4j-graphrag (Python)](https://neo4j.com/docs/neo4j-graphrag-python/)
 - [Neo4j vector indexes](https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/)
 
@@ -309,7 +308,7 @@ We reproduce the *mechanism* these papers describe (graph-structured memory + re
 
 ## Pricing
 
-This demo needs a Neo4j instance plus a model provider. Neo4j runs free locally (Desktop or Docker); the managed option (Aura) is billed. Check the current rates:
+This demo needs a Neo4j instance plus a model provider. Neo4j runs free locally (Desktop); the managed option (Aura) is billed. Check the current rates:
 
 | Service | Used for | Pricing |
 |---------|----------|---------|

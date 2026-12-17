@@ -13,7 +13,7 @@ Based on research:
 - [PoisonedRAG: Knowledge Corruption Attacks to RAG](https://arxiv.org/abs/2402.07867), Zou et al., USENIX Security 2025 (peer-reviewed)
 - [MINJA: Memory INJection Attack](https://arxiv.org/abs/2503.03704), preprint
 
-This demo uses [Strands Agents](https://github.com/strands-agents/sdk-python) for the agent harness and [Neo4j](https://neo4j.com/) for the graph track.
+This demo uses [Strands Agents](https://github.com/strands-agents/harness-sdk) for the agent harness and [Neo4j](https://neo4j.com/) for the graph track.
 
 > **Official integration.** The graph track wires Neo4j by hand on purpose, to expose where writes happen and the `DETACH DELETE` blast radius that a managed layer would hide. For production, Neo4j Labs ships an official Strands integration, [`neo4j-agent-memory`](https://neo4j.com/labs/agent-memory/how-to/integrations/aws-strands/): a `Neo4jMemoryStore` you attach with `MemoryManager(stores=[...])` (the preferred path), plus a `Neo4jSessionManager` and pull-based memory tools. It is a Neo4j Labs package (community-supported), not part of the Strands SDK core.
 
@@ -86,11 +86,11 @@ The forget path removes what already got in: `del store[key]` for key-value, and
 ### Prerequisites
 
 ```bash
-python --version   # Python 3.9+
+python --version   # Python 3.12+
 export OPENAI_API_KEY="your-key-here"
 ```
 
-The **key-value track** runs with just the OpenAI key. The **graph track** also needs a running **Neo4j** (Desktop, Docker, or Aura); see Demo 03 for setup options.
+The **key-value track** runs with just the OpenAI key. The **graph track** also needs a running **Neo4j** (Desktop or Aura); see Demo 03 for setup options.
 
 **AI Model Provider:** OpenAI by default; swap for [Amazon Bedrock](https://aws.amazon.com/bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), Anthropic, or Ollama via the model block in `test_memory_hygiene.py`.
 
@@ -177,14 +177,14 @@ uv run python test_memory_hygiene.py
 
 ### Framework Documentation
 
-- [Strands Agents SDK](https://github.com/strands-agents/sdk-python)
+- [Strands Agents SDK](https://github.com/strands-agents/harness-sdk)
 - [Amazon Bedrock AgentCore: Delete memory records](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-delete-memory-records.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 
 ---
 
 ## Pricing
 
-This demo needs a Neo4j instance for the graph track plus a model provider. Neo4j runs free locally (Desktop or Docker); the managed option (Aura) is billed. Check the current rates:
+This demo needs a Neo4j instance for the graph track plus a model provider. Neo4j runs free locally (Desktop); the managed option (Aura) is billed. Check the current rates:
 
 | Service | Used for | Pricing |
 |---------|----------|---------|

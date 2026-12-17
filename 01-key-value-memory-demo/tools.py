@@ -18,7 +18,7 @@ carry example values, and the return shape is documented. The system prompt does
 NOT re-describe the tools, the agent learns their purpose from this context.
 
 State store: agent.state, preferences persist across turns within a session;
-FileSessionManager persists them across restarts (Test 3).
+SnapshotSessionManager persists them across restarts (Test 3).
 """
 
 import json

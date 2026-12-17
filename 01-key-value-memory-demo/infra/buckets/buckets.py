@@ -3,7 +3,7 @@ from constructs import Construct
 
 
 class SessionsBucket(Construct):
-    """Private S3 bucket for Strands S3SessionManager.
+    """Private S3 bucket for Strands S3Storage (Test 4).
 
     The bucket name is auto-generated (unique per account/region).
     No account ID is hardcoded, CDK emits it as a stack output.
@@ -17,6 +17,7 @@ class SessionsBucket(Construct):
             removal_policy=RemovalPolicy.DESTROY,
             auto_delete_objects=True,
             block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
+            enforce_ssl=True,
             encryption=s3.BucketEncryption.S3_MANAGED,
             versioned=False,
         )

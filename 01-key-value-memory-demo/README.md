@@ -2,7 +2,7 @@
 
 **Problem:** AI agents forget user preferences between sessions, treating every returning user as a stranger. Within one session the conversation transcript papers over it, but the transcript is unstructured, gets trimmed as it grows, and dies with the process. (The research literature calls this *memory decay*.)
 
-**Solution:** The simplest agent memory is a **key-value store** (Strands calls it [agent state](https://strandsagents.com/docs/user-guide/concepts/agents/state/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)): structured facts under named keys, no embeddings, no similarity search. Climb its durability ladder: `agent.state` (process), then `FileSessionManager` (local disk), then `S3SessionManager` (Amazon S3, plain JSON objects, production).
+**Solution:** The simplest agent memory is a **key-value store** (Strands calls it [agent state](https://strandsagents.com/docs/user-guide/sdk/agents/state/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)): structured facts under named keys, no embeddings, no similarity search. Climb its durability ladder: `agent.state` (process), then `FileSessionManager` (local disk), then `S3SessionManager` (Amazon S3, plain JSON objects, production).
 
 Based on research:
 - [MemoryOS of AI Agent](https://arxiv.org/abs/2506.06326) (Kang et al., 2025)
@@ -40,8 +40,8 @@ The APIs are scenery: **the experiment is where memory lives**, and that's the o
 |----------|----------|--------------------|---------------|-------------|
 | **1. Stateless** | No memory tools (transcript only) | No | No | Only while the transcript lasts |
 | **2. Stateful** | `agent.state` tools | Yes | No | Yes |
-| **3. Persistent** | + `FileSessionManager` (local disk) | Yes | Yes | Yes |
-| **4. Cloud** | + `S3SessionManager` (Amazon S3) | Yes | Yes | Yes |
+| **3. Persistent** | + `SnapshotSessionManager` + `LocalFileStorage` (local disk) | Yes | Yes | Yes |
+| **4. Cloud** | + `SnapshotSessionManager` + `S3Storage` (Amazon S3) | Yes | Yes | Yes |
 
 ![The durability ladder for AI agent key-value memory: transcript only dies on restart, agent.state adds a structured profile, FileSessionManager persists it to disk, S3SessionManager persists it to the cloud](images/ai-agent-memory-durability-ladder-state-file-s3.jpg)
 
@@ -51,7 +51,7 @@ The APIs are scenery: **the experiment is where memory lives**, and that's the o
 
 ### Prerequisites
 
-- Python 3.9+ (check with: `python --version`)
+- Python 3.12+ (check with: `python --version`)
 - Credentials for an AI model provider. The demo runs with **OpenAI** by default, but you can use **Amazon Bedrock**, **Anthropic**, or any provider available in the Strands configuration. See [supported model providers](https://strandsagents.com/docs/user-guide/concepts/model-providers/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
 
 **Option A: OpenAI (default).** Get an API key [here](https://platform.openai.com/api-keys) and set it (choose your platform):
@@ -97,7 +97,7 @@ Climate data ([Open-Meteo](https://open-meteo.com), CC-BY 4.0; geocoding by GeoN
 SESSIONS_BUCKET=your-bucket-name
 ```
 
-Test 4 persists the same key-value session as plain JSON objects in S3 (`S3SessionManager`, regular S3, no vectors). Without `SESSIONS_BUCKET`, Tests 1-3 still run and Test 4 skips gracefully.
+Test 4 persists the same key-value session as plain JSON objects in S3 (`SnapshotSessionManager` on `S3Storage`, regular S3, no vectors). Without `SESSIONS_BUCKET`, Tests 1-3 still run and Test 4 skips gracefully.
 
 ### Installation
 
@@ -123,7 +123,7 @@ uv venv; uv pip install -r requirements.txt
 
 ### Deterministic vs model-based
 
-The control lives in the agent's harness: `agent.state` plus a session manager, both native to Strands. Writing the profile, ranking offers with a scoring function, and persisting through `FileSessionManager` / `S3SessionManager` are deterministic code. The model-based part is the agent choosing a tool and wording the reply; a model call carries no reproducibility guarantee across runs ([research](https://arxiv.org/abs/2601.17768)). What the demo measures (a structured profile that survives a restart) is deterministic.
+The control lives in the agent's harness: `agent.state` plus a session manager, both native to Strands. Writing the profile, ranking offers with a scoring function, and persisting through `SnapshotSessionManager` (`LocalFileStorage` / `S3Storage`) are deterministic code. The model-based part is the agent choosing a tool and wording the reply; a model call carries no reproducibility guarantee across runs ([research](https://arxiv.org/abs/2601.17768)). What the demo measures (a structured profile that survives a restart) is deterministic.
 
 ## Run Demo
 
@@ -187,15 +187,16 @@ Tool docstrings follow the research-backed pattern ([ToolLLM](https://arxiv.org/
 ### Session Persistence
 
 ```python
-from strands.session import FileSessionManager, S3SessionManager
+from strands.session import SnapshotSessionManager
+from strands.storage import LocalFileStorage, S3Storage
 
 # Local disk (development):
 agent = Agent(
     model=MODEL,
     tools=[search_flights, book_flight],
-    session_manager=FileSessionManager(
+    session_manager=SnapshotSessionManager(
         session_id="traveler-demo",   # Same ID = same user
-        storage_dir="./sessions",
+        storage=LocalFileStorage("./sessions"),
     ),
 )
 
@@ -204,14 +205,15 @@ agent = Agent(
 agent = Agent(
     model=MODEL,
     tools=[search_flights, book_flight],
-    session_manager=S3SessionManager(
+    session_manager=SnapshotSessionManager(
         session_id="traveler-demo",
-        bucket="your-bucket-name",    # Plain JSON objects: regular S3, no vectors
-        prefix="kv-memory-demo",
+        storage=S3Storage("your-bucket-name", prefix="kv-memory-demo"),  # Plain JSON objects: regular S3, no vectors
     ),
 )
 # agent.state is automatically restored from the previous session either way
 ```
+
+`FileSessionManager` and `S3SessionManager` (earlier versions of this demo) are deprecated and removed in Strands v2.0.0; `SnapshotSessionManager` replaces both.
 
 ---
 
@@ -223,13 +225,13 @@ agent = Agent(
 |-------|-------------------|-------|
 | Short-term | `agent.messages` | Current conversation |
 | Mid-term | `agent.state` | Current session |
-| Long-term | `FileSessionManager` / `S3SessionManager` | Across sessions |
+| Long-term | `SnapshotSessionManager` + `LocalFileStorage` / `S3Storage` | Across sessions |
 
 ### When to Use Each
 
 - **`agent.state`**: User preferences, booking history, learned patterns within a session
-- **`FileSessionManager`**: Development, testing, single-server deployments
-- **`S3SessionManager`**: Production, multi-server, serverless (Lambda)
+- **`LocalFileStorage`**: Development, testing, single-server deployments
+- **`S3Storage`**: Production, multi-server, serverless (Lambda)
 
 ---
 
@@ -237,7 +239,7 @@ agent = Agent(
 
 1. Understand why the conversation transcript is not memory: it personalizes within a session but is unstructured, trimmable, and lost on restart
 2. Use `agent.state` to store and retrieve user preferences as a structured profile
-3. Use `FileSessionManager` to persist state across agent restarts
+3. Use `SnapshotSessionManager` with `LocalFileStorage` to persist state across agent restarts
 4. Design tools that learn from user actions: with research-backed docstrings the agent understands without prompt help
 5. Work with live APIs in agent tools (retries + captured fallback for resilience)
 
@@ -276,7 +278,7 @@ This demo runs on a paid LLM plus, in the durable tests, one AWS storage service
 
 | Service | Used for | Pricing |
 |---------|----------|---------|
-| Amazon S3 | Test 4: cross-session state via `S3SessionManager` | [S3 pricing](https://aws.amazon.com/s3/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
+| Amazon S3 | Test 4: cross-session state via `S3Storage` | [S3 pricing](https://aws.amazon.com/s3/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
 | Amazon Bedrock | Optional model provider (swap in place of OpenAI) | [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
 | OpenAI | Default model provider | [OpenAI pricing](https://openai.com/api/pricing/) |
 

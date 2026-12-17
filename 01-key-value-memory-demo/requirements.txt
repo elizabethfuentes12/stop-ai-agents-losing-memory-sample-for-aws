@@ -1,5 +1,6 @@
-boto3>=1.40.0
-jupyter>=1.0.0
-python-dotenv>=1.0.0
-requests>=2.31.0
-strands-agents[openai]>=1.56.0
+boto3==1.45.0
+jupyter==1.1.1
+openai==3.69.1
+python-dotenv==1.2.4
+requests==2.34.2
+strands-agents[openai]==1.69.0

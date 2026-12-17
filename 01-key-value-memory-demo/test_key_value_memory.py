@@ -12,8 +12,8 @@ durability per test. Everything is Strands built-ins.
   Test 1: No memory tools   , the "memory" is just the transcript: nothing
                                structured is learned, and a restart wipes it all
   Test 2: agent.state       , booking teaches it preferences (process memory)
-  Test 3: FileSessionManager, the profile survives an agent restart (local disk)
-  Test 4: S3SessionManager  , same, stored in Amazon S3 (production: no filesystem
+  Test 3: SnapshotSessionManager + LocalFileStorage, the profile survives a restart
+  Test 4: SnapshotSessionManager + S3Storage, same, stored in Amazon S3 (production: no filesystem
                                to provision or mount, state shared across any compute)
 
 (The flight data behind the tools is live, Duffel sandbox + Open-Meteo, so
@@ -35,7 +35,8 @@ from dotenv import load_dotenv
 from strands import Agent
 # Using OpenAI-compatible interface via Strands SDK (not direct OpenAI usage)
 from strands.models.openai import OpenAIModel
-from strands.session import FileSessionManager, S3SessionManager
+from strands.session import SnapshotSessionManager
+from strands.storage import LocalFileStorage, S3Storage
 from tools import (
     search_flights_stateless, book_flight_stateless,
     search_flights, book_flight, get_user_profile, best_time_to_visit,
@@ -72,9 +73,9 @@ SYSTEM_PROMPT = (
 
 # The same 3-turn conversation is used in every test, so the ONLY variable is memory.
 # A brand-new user: business-cabin taste revealed by their booking ACTION, not a form.
-TURN_1 = "Find me flights from JFK to Paris CDG on 2026-09-15, business class."
+TURN_1 = "Find me flights from JFK to Paris CDG on 2027-09-15, business class."
 TURN_2 = "Book the cheapest business option."
-TURN_3 = ("Now I need Paris CDG to Tokyo Haneda on 2026-09-22, "
+TURN_3 = ("Now I need Paris CDG to Tokyo Haneda on 2027-09-22, "
           "what do you recommend based on what you know about me?")
 
 
@@ -141,7 +142,7 @@ def run_test_2_stateful():
 
 
 def run_test_3_persistence():
-    """Test 3: FileSessionManager, the profile survives an agent restart.
+    """Test 3: SnapshotSessionManager on LocalFileStorage, the profile survives an agent restart.
 
     Session A books (building the profile); Session B is a brand-new agent
     instance with the same session_id and starts already knowing the user.
@@ -155,7 +156,7 @@ def run_test_3_persistence():
             system_prompt=SYSTEM_PROMPT,
             context_manager="auto",
             tools=[search_flights, book_flight, get_user_profile, best_time_to_visit],
-            session_manager=FileSessionManager(session_id=session_id, storage_dir=storage_dir),
+            session_manager=SnapshotSessionManager(session_id=session_id, storage=LocalFileStorage(storage_dir)),
             callback_handler=None,
         )
 
@@ -203,13 +204,21 @@ def ensure_bucket(s3, bucket: str) -> None:
             "BlockPublicPolicy": True, "RestrictPublicBuckets": True,
         },
     )
+    s3.put_bucket_policy(Bucket=bucket, Policy=json.dumps({
+        "Version": "2012-10-17",
+        "Statement": [{
+            "Sid": "DenyInsecureTransport", "Effect": "Deny", "Principal": "*", "Action": "s3:*",
+            "Resource": [f"arn:aws:s3:::{bucket}", f"arn:aws:s3:::{bucket}/*"],
+            "Condition": {"Bool": {"aws:SecureTransport": "false"}},
+        }],
+    }))
     print(f"  created private bucket s3://{bucket} in {region}")
 
 
 def run_test_4_s3_persistence():
-    """Test 4: S3SessionManager, same restart survival, stored in Amazon S3.
+    """Test 4: SnapshotSessionManager on S3Storage, same restart survival, stored in Amazon S3.
 
-    Same interface as FileSessionManager, but the session persists as plain JSON
+    Same interface as the local test, but the session persists as plain JSON
     objects in an S3 bucket (regular S3, no vectors, no embeddings). Why S3 over
     a filesystem in production: nothing to provision or mount (a durable filesystem
     on Lambda/Fargate means wiring up EFS: VPC, mount targets, security groups),
@@ -232,7 +241,7 @@ def run_test_4_s3_persistence():
             system_prompt=SYSTEM_PROMPT,
             context_manager="auto",
             tools=[search_flights, book_flight, get_user_profile, best_time_to_visit],
-            session_manager=S3SessionManager(session_id=session_id, bucket=bucket, prefix=prefix),
+            session_manager=SnapshotSessionManager(session_id=session_id, storage=S3Storage(bucket, prefix=prefix)),
             callback_handler=None,
         )
 
@@ -268,6 +277,6 @@ if __name__ == "__main__":
     print(f"\n{'Test':<42} {'Learned prefs':>14} {'Survived restart':>17}")
     print(f"{'1, no memory tools (transcript only)':<42} {str(r1['prefs'] is not None):>14} {str(r1['survived']):>17}")
     print(f"{'2, agent.state':<42} {str(bool(r2['prefs'])):>14} {'-':>17}")
-    print(f"{'3, agent.state + FileSessionManager':<42} {str(r3['learned']):>14} {str(r3['survived']):>17}")
-    print(f"{'4, agent.state + S3SessionManager':<42} {str(r4.get('learned', '-')):>14} {str(r4['survived']):>17}")
+    print(f"{'3, agent.state + SnapshotSessionManager':<42} {str(r3['learned']):>14} {str(r3['survived']):>17}")
+    print(f"{'4, agent.state + Snapshot on S3':<42} {str(r4.get('learned', '-')):>14} {str(r4['survived']):>17}")
     print(f"\nwall time: {time.time() - start:.0f}s (live Duffel + Open-Meteo calls)")

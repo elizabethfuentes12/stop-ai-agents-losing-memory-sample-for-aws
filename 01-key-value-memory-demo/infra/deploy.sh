@@ -2,7 +2,7 @@
 # deploy.sh, deploys the AgentMemorySessionsStack for Demo 01.
 #
 # What it creates:
-#   - Private S3 bucket for Strands S3SessionManager (Test 4)
+#   - Private S3 bucket for Strands S3Storage (Test 4)
 #
 # After deploy, SESSIONS_BUCKET is written to ../.env automatically.
 # Run `cdk destroy` from this folder to tear everything down cleanly.

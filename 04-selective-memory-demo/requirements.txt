@@ -1,8 +1,9 @@
-strands-agents[openai]>=1.56.0
-boto3>=1.43.72
-faiss-cpu>=1.9.0
-numpy>=1.26.0
-openai>=1.100.0
-python-dotenv>=1.0.0
-jupyter>=1.0.0
-requests>=2.31.0
+strands-agents[openai]==1.69.0
+bedrock-agentcore==1.30.0
+boto3==1.45.0
+faiss-cpu==1.16.1
+numpy==2.5.5
+openai==3.69.1
+python-dotenv==1.2.4
+jupyter==1.1.1
+requests==2.34.2

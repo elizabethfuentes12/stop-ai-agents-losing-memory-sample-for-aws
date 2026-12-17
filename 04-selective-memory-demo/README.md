@@ -45,7 +45,7 @@ agent = Agent(model=MODEL, system_prompt="You are a flight assistant.",  # perso
               memory_manager=MemoryManager(stores=[store]))
 ```
 
-> **Store choice.** Strands ships a zero-setup [`TestMemoryStore`](https://strandsagents.com/docs/api/python/strands.vended_memory_stores.test_memory_store.store/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) (persists to a local JSON file, lexical recall), the canonical starting point in the [Memory overview](https://strandsagents.com/docs/user-guide/concepts/memory/overview/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el). This demo instead implements a custom `MemoryStore` (`VectorMemoryStore`) so recall is **semantic** (Titan V2 + a vector index), which is the whole point of Demo 02.
+> **Store choice.** Strands ships a zero-setup [`TestMemoryStore`](https://strandsagents.com/docs/api/python/strands.vended_memory_stores.test_memory_store.store/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) (persists to a local JSON file, lexical recall), the canonical starting point in the [Memory overview](https://strandsagents.com/docs/user-guide/sdk/memory/overview/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el). This demo instead implements a custom `MemoryStore` (`VectorMemoryStore`) so recall is **semantic** (Titan V2 + a vector index), which is the whole point of Demo 02.
 
 > **You don't always have to build the store.** The [Strands integrations directory](https://strandsagents.com/integrations/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) lists ready-made `MemoryStore` backends you can drop in instead of writing one:
 > - **Amazon Bedrock Knowledge Base** and **AgentCore Memory Store** (AWS, built-in / featured): managed semantic recall and server-side extraction.
@@ -62,9 +62,9 @@ agent = Agent(model=MODEL, system_prompt="You are a flight assistant.",  # perso
 |-----------|------------|---------------------|------------|
 | **A: native, one store** | `MemoryManager` + one `VectorMemoryStore` | you (one general prompt) | one |
 | **B: native, four typed stores** | `MemoryManager` + four `VectorMemoryStore`s | you (one prompt per type) | four (facts / prefs / trip_summary / episodes) |
-| **C: Amazon Bedrock AgentCore Memory** | fully managed by AWS | AWS (managed, or override) | managed |
+| **C: Amazon Bedrock AgentCore Memory** | `MemoryManager` + four `AgentCoreMemoryStore`s, extraction managed by AWS | AWS (managed, or override) | managed (one namespace per strategy) |
 
-**A vs B is granularity, not backend.** A is the simplest native setup (one store, one prompt); B reproduces AgentCore's per-type partitioning with the native SDK, so the criteria AgentCore ships built-in become text you own. **The vector backend is a separate lever** (`VECTOR_BACKEND=s3|dynamodb`) that applies to both A and B. C is the fully managed counterpart: send raw turns via the official session manager, AWS extracts.
+**A vs B is granularity, not backend.** A is the simplest native setup (one store, one prompt); B reproduces AgentCore's per-type partitioning with the native SDK, so the criteria AgentCore ships built-in become text you own. **The vector backend is a separate lever** (`VECTOR_BACKEND=s3|dynamodb`) that applies to both A and B. C is the fully managed counterpart on the **same `MemoryManager`**: the stores are [`AgentCoreMemoryStore`s](https://strandsagents.com/docs/integrations/memory-stores/agentcore-memory-store/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), one writer sends the raw turns, AWS extracts.
 
 The four memory types run through the whole series:
 
@@ -89,7 +89,9 @@ All three run on the native `MemoryManager`; what changes is who writes the keep
 |-----------|:---------------:|---------------------|----------------|
 | A: native, one store | ~3.9/5 | you (one prompt) | when the turn returns (~3.2 s) |
 | B: native, four typed stores | **~5/5** | you (one prompt per type) | when the turn returns (~3.5 s) |
-| C: Amazon Bedrock AgentCore Memory | **5/5** | AWS (managed, or override) | ~20-55 s later (async) |
+| C: Amazon Bedrock AgentCore Memory | **5/5**\* | AWS (managed, or override) | ~20-55 s later (async)\* |
+
+\* Mechanism C was measured when it was wired through `AgentCoreMemorySessionManager`. It now runs on `AgentCoreMemoryStore` + `MemoryManager`; AgentCore does the same server-side extraction, but these numbers have not been re-measured on the new wiring yet.
 
 **What the numbers teach:**
 - **All three recall the keepers well.** The difference is how much of the selection policy you hold, not which one is "better".
@@ -114,7 +116,7 @@ All three run on the native `MemoryManager`; what changes is who writes the keep
 
 ### Prerequisites
 
-- Python 3.10+
+- Python 3.12+
 - **AWS credentials** (`aws configure`) for Titan embeddings, the vector backend (S3 Vectors or DynamoDB), AgentCore Memory. **All resources are created automatically if missing.**
 - **`OPENAI_API_KEY`**: the chat agent and the native `ModelExtractor`. Both swappable to Amazon Bedrock via the commented blocks.
 
@@ -185,8 +187,8 @@ The embedding call dominates end-to-end latency for both, so neither is "faster 
 | `vector_memory_store.py` | `VectorMemoryStore`: the native `MemoryStore` contract over Titan V2 + S3 Vectors / DynamoDB. The `MemoryManager` + `ModelExtractor` selection prompts are wired inline in `test_selective_memory.py` and each `chat_*.py`. |
 | `memory_stores.py` | The synchronous S3 Vectors + DynamoDB Vector Search backends + Titan embedder (from Demo 02) |
 | `tools.py` | The agent's domain tools only (flights, climate): memory is not handled here |
-| `agentcore_memory.py` | Mechanism C: ensure_memory + create_event + retrieve + lag measurement |
-| `requirements.txt` | Dependencies (`strands-agents[openai]`, `boto3>=1.43.72`) |
+| `agentcore_memory.py` | Mechanism C: `ensure_memory()` + `create_stores()` (one `AgentCoreMemoryStore` per strategy) + lag measurement |
+| `requirements.txt` | Pinned dependencies (`strands-agents[openai]`, `bedrock-agentcore`, `boto3`) |
 
 ---
 
@@ -214,10 +216,31 @@ Extraction runs in the background, so the last turn's memory may not be persiste
 
 ### Practical notes for the managed path (C)
 
-Wiring up Amazon Bedrock AgentCore Memory through the [official Strands session manager](https://strandsagents.com/docs/integrations/session-managers/agentcore-memory/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) (`AgentCoreMemorySessionManager`):
+Mechanism C uses the [AgentCore Memory Store](https://strandsagents.com/docs/integrations/memory-stores/agentcore-memory-store/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) integration (`bedrock-agentcore>=1.21.0`), so it runs on the same `MemoryManager` as A and B. [Amazon Bedrock AgentCore Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) is generally available; check [AgentCore Regions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) before you set `AWS_REGION`.
 
-- **Give each strategy an explicit namespace at creation** (`/facts/{actorId}/`, `/preferences/{actorId}/`, `/summaries/{actorId}/{sessionId}/`, `/episodes/{actorId}/{sessionId}/`). The namespace you set on the strategy is the one you reference in `RetrievalConfig`.
-- **Use `RetrievalConfig(relevance_score=...)`** to keep only records above a relevance threshold per namespace.
+```python
+from strands import Agent
+from strands.memory import IntervalTrigger, MemoryManager
+from bedrock_agentcore.memory.integrations.strands.memorystore import create_agentcore_memory_stores
+
+stores = create_agentcore_memory_stores(
+    memory_id=memory_id, actor_id="sam", session_id="trip-1",
+    namespaces=[
+        {"name": "facts", "namespace": "/facts/{actorId}/", "min_score": 0.3, "writable": True},
+        {"name": "preferences", "namespace": "/preferences/{actorId}/", "min_score": 0.3},
+        {"name": "tripSummary", "namespace": "/summaries/{actorId}/{sessionId}/", "min_score": 0.5},
+        {"name": "episodes", "namespace": "/episodes/{actorId}/{sessionId}/", "min_score": 0.5},
+    ],
+    extraction={"cadence": IntervalTrigger(turns=1)},   # the writer sends every turn
+    region_name=AWS_REGION,                              # the Region where the memory lives
+)
+agent = Agent(model=MODEL, memory_manager=MemoryManager(stores=stores))
+```
+
+- **One writer per actor and session.** `create_event` goes to the shared `(memory, actor, session)` stream, so only `facts` is `writable`; AgentCore's strategies fan the extracted records out to all four namespaces.
+- **The store namespace must match the strategy namespace.** The store does not create the memory or its strategies. `create_stores()` reads the namespaces back from `get_memory`, so it works whether `ensure_memory()` or `infra/` created the memory. **Needs a live check on the `infra/` path:** the `infra/` custom resource puts episodic reflections under `/strategies/{memoryStrategyId}/actors/{actorId}`, a different namespace from the episodes themselves, and the `episodes` store recalls only the first namespace. With an `infra/`-created memory, reflections may not be recalled; the memory `ensure_memory()` creates keeps both under `/episodes/`.
+- **Use `min_score`** to keep only records above a relevance threshold per namespace.
+- **Need conversation history too?** Long-term memory is the store's job; to persist and restore the conversation itself, add a [`SnapshotSessionManager`](https://strandsagents.com/docs/user-guide/sdk/agents/session-management/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
 - **Extraction is asynchronous.** The memory became queryable ~20-55 s after the turn (measured, polling until it settled). Plan for eventual consistency.
 - **A memory in `CREATING` status isn't ready.** Wait for `ACTIVE` before sending events.
 - **To shape what the managed strategies keep,** use [custom strategies with prompt overrides](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-configuring-custom-strategies.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el): your own prompt and model on top of the managed pipeline.
@@ -238,23 +261,24 @@ Wiring up Amazon Bedrock AgentCore Memory through the [official Strands session 
 
 | Issue | Solution |
 |-------|----------|
-| `ValidationException` creating the AgentCore memory | The episodic strategy needs `reflectionConfiguration.namespaces`: use the demo's `ensure_memory()` |
+| `ValidationException` creating the AgentCore memory | The episodic strategy needs reflection namespaces (`reflectionConfiguration.namespaceTemplates`): use the demo's `ensure_memory()` |
 | `ValidationException` deleting a memory | It's still `CREATING`: wait until `ACTIVE` |
 | Extraction never appears (C) | Lag is ~1 min for short conversations; the demo polls up to 7 min. Check the memory is `ACTIVE` |
 | `SearchVectors` not found (DynamoDB backend) | Upgrade to `boto3>=1.43.72`, the release that added the DynamoDB `SearchVectors` API |
 | Wrong AWS account picked up | `AWS_BEARER_TOKEN*` env vars override profiles; the demo drops them |
 | A or B keeps a decoy / misses a keeper | The `ModelExtractor` system prompt is the policy: tune the selection prompts in `test_selective_memory.py` (or the matching `chat_*.py`) |
 
-**Tested versions:** Strands Agents 1.55.1, boto3 1.43.94 (the DynamoDB `SearchVectors` API needs boto3 ≥ 1.43.72), Titan Text Embeddings V2, AgentCore Memory API (2026).
+**Tested versions** (pinned in `requirements.txt`): Strands Agents 1.69.0, bedrock-agentcore 1.30.0, boto3 1.45.0 (the DynamoDB `SearchVectors` API needs boto3 ≥ 1.43.72), Titan Text Embeddings V2. Mechanism C results on `AgentCoreMemoryStore` are pending a re-measure on this set (see the \* note under the results table).
 
 ---
 
 ## References
 
-- [Strands Agents: Memory (concepts overview)](https://strandsagents.com/docs/user-guide/concepts/memory/overview/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+- [Strands Agents: Memory overview](https://strandsagents.com/docs/user-guide/sdk/memory/overview/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [Strands Agents: `MemoryManager` API](https://strandsagents.com/docs/api/python/strands.memory.memory_manager/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [Strands Agents: memory types (`MemoryStore`, `MemoryEntry`)](https://strandsagents.com/docs/api/python/strands.memory.types/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [Strands Agents: `ModelExtractor`](https://strandsagents.com/docs/api/python/strands.memory.extraction.model_extractor/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+- [Strands Agents: AgentCore Memory Store](https://strandsagents.com/docs/integrations/memory-stores/agentcore-memory-store/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [Amazon Bedrock AgentCore Memory: built-in strategies](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-strategies.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [Amazon S3 Vectors: User Guide](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [Amazon DynamoDB Vector Search: Developer Guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/vector-search.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)

@@ -44,7 +44,7 @@ from vector_memory_store import VectorMemoryStore
 import memory_stores as ms
 from tools import search_flights, book_flight, best_time_to_visit
 
-MODEL = OpenAIModel(model_id="gpt-4o-mini")
+MODEL = OpenAIModel(model_id="gpt-6-luna")
 # To use Amazon Bedrock instead of OpenAI (no OpenAI key needed), comment the line
 # above and uncomment these (embeddings always use Bedrock Titan regardless):
 # from strands.models import BedrockModel

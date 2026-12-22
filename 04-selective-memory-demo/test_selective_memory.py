@@ -70,7 +70,7 @@ if not os.getenv("OPENAI_API_KEY"):
         "and add OPENAI_API_KEY=your-key to a .env file."
     )
 
-MODEL = OpenAIModel(model_id="gpt-4o-mini")
+MODEL = OpenAIModel(model_id="gpt-6-luna")
 
 # To run on Amazon Bedrock instead (no OpenAI key; uses your AWS credentials),
 # comment the MODEL line above and uncomment these:

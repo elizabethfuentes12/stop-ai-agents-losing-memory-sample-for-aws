@@ -85,7 +85,7 @@ def build_screen_classifier(model):
 
     A separate LLM invocation from the travel agent, with its own role, returning a
     typed ScreenVerdict via structured output. Screening is a simple classification
-    task, so pass a small, inexpensive model (e.g. gpt-4o-mini or Amazon Nova Lite),
+    task, so pass a small, inexpensive model (e.g. gpt-6-luna or Amazon Nova Lite),
     not the agent's main model.
     """
     from strands import Agent

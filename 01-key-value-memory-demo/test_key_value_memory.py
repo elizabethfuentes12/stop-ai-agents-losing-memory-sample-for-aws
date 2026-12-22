@@ -56,7 +56,7 @@ if not os.getenv("DUFFEL_API_KEY"):
         "to your .env file."
     )
 
-MODEL = OpenAIModel(model_id="gpt-4o-mini")  # api_key read from the OPENAI_API_KEY env var
+MODEL = OpenAIModel(model_id="gpt-6-luna")  # api_key read from the OPENAI_API_KEY env var
 
 # To run on Amazon Bedrock instead (no OpenAI key; uses your AWS credentials),
 # comment the MODEL line above (and the OpenAIModel import) and uncomment these:

@@ -45,7 +45,7 @@ DEFAULT_DATABASE = os.getenv("NEO4J_DEFAULT_DATABASE", "neo4j")
 
 EMBED_MODEL = os.getenv("EMBED_MODEL", "text-embedding-3-small")
 EMBED_DIM = 1536
-CHAT_MODEL = os.getenv("GRAPH_CHAT_MODEL", "gpt-4o-mini")
+CHAT_MODEL = os.getenv("GRAPH_CHAT_MODEL", "gpt-6-luna")
 VECTOR_INDEX_NAME = "hygiene_chunk_embeddings"
 CHUNK_LABEL = "Chunk"
 KG_LABEL = "__KGBuilder__"

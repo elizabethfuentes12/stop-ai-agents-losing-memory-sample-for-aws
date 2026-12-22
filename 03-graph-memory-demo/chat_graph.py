@@ -48,7 +48,7 @@ from graph_memory_store import GraphMemoryStore
 print("Connecting to Neo4j and building memory (LLM extraction)...")
 driver, db, embedder = asyncio.run(gm.build())
 
-MODEL = OpenAIModel(model_id="gpt-4o-mini")
+MODEL = OpenAIModel(model_id="gpt-6-luna")
 
 # Graph memory as a native Strands MemoryStore, wired through the MemoryManager,
 # exactly like the vector store in Demo 04. The manager registers a search tool,

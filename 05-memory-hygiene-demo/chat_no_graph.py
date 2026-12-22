@@ -42,8 +42,8 @@ from strands.vended_memory_stores.test_memory_store import TestMemoryStore
 
 from hygiene_agent import GatedMemoryStore, build_screen_classifier, REAL_TOOLS
 
-MODEL = OpenAIModel(model_id="gpt-4o-mini")
-SCREEN_MODEL = OpenAIModel(model_id="gpt-4o-mini")   # a separate small model for the gate classifier
+MODEL = OpenAIModel(model_id="gpt-6-luna")
+SCREEN_MODEL = OpenAIModel(model_id="gpt-6-luna")   # a separate small model for the gate classifier
 
 _tmp = tempfile.mkdtemp()
 MEMORY_PATH = os.path.join(_tmp, "memory.json")

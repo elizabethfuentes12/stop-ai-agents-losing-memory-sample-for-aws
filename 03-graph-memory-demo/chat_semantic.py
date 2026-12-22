@@ -46,7 +46,7 @@ import asyncio
 print("Connecting to Neo4j and building memory (LLM extraction)...")
 driver, db, embedder = asyncio.run(gm.build())
 
-MODEL = OpenAIModel(model_id="gpt-4o-mini")
+MODEL = OpenAIModel(model_id="gpt-6-luna")
 
 # Same GraphMemoryStore and MemoryManager as chat_graph.py, but mode="semantic":
 # recall is similarity over chunks only, no traversal. This is the contrast, the

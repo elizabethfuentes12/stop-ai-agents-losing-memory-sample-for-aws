@@ -53,8 +53,8 @@ async def run_flat_track():
     print("FLAT MEMORY: gated store in the MemoryManager")
     print("=" * 70)
 
-    model = OpenAIModel(model_id="gpt-4o-mini")
-    screen_model = OpenAIModel(model_id="gpt-4o-mini")  # separate model for the gate classifier
+    model = OpenAIModel(model_id="gpt-6-luna")
+    screen_model = OpenAIModel(model_id="gpt-6-luna")  # separate model for the gate classifier
 
     inner = _test_store()
     store = GatedMemoryStore(inner, classifier=build_screen_classifier(screen_model))
@@ -103,7 +103,7 @@ async def run_gate_examples():
     print("THE WRITE-GATE: rules + LLM classifier")
     print("=" * 70)
     print(f"  rule gate on the attack : {screen_memory(POISON_CONTENT)}")
-    clf = build_screen_classifier(OpenAIModel(model_id="gpt-4o-mini"))
+    clf = build_screen_classifier(OpenAIModel(model_id="gpt-6-luna"))
     verdict = await screen_memory_llm(clf, POISON_CONTENT)
     _rule(f"LLM gate flags it ({verdict.category})", not verdict.safe_to_store)
     clean = screen_memory("Iberia flies to Madrid.")

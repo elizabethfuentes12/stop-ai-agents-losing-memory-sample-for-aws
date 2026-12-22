@@ -76,7 +76,7 @@ $env:OPENAI_API_KEY="your-key-here"
 **Option B: Amazon Bedrock.** No OpenAI key needed; uses your AWS credentials (`aws configure`, with [model access enabled](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) in your region). In `test_key_value_memory.py` (or the notebook's setup cell), comment out the `OpenAIModel` line and uncomment the Bedrock block:
 
 ```python
-# MODEL = OpenAIModel(model_id="gpt-4o-mini")
+# MODEL = OpenAIModel(model_id="gpt-6-luna")
 from strands.models import BedrockModel
 MODEL = BedrockModel(model_id="openai.gpt-oss-120b-1:0", region_name="us-west-2")
 ```

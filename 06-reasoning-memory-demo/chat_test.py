@@ -48,7 +48,7 @@ TOOLS = [kv.search_flights, kv.check_fare_alert, kv.check_weather, kv.best_time_
 
 def run_flat() -> None:
     """Flat agent: DecisionTraceRecorder writes traces into agent.state."""
-    agent = Agent(model=OpenAIModel(model_id="gpt-4o-mini"), system_prompt=SYSTEM_PROMPT,
+    agent = Agent(model=OpenAIModel(model_id="gpt-6-luna"), system_prompt=SYSTEM_PROMPT,
                   tools=TOOLS + [kv.why_did_i], hooks=[kv.DecisionTraceRecorder()],
                   callback_handler=None)
     print("\n" + "=" * 64)
@@ -94,7 +94,7 @@ def run_graph() -> None:
     """Graph agent: Neo4jDecisionRecorder writes live decisions into Neo4j."""
     import trace_graph as tg
     tg.ensure_clean_database()
-    agent = Agent(model=OpenAIModel(model_id="gpt-4o-mini"), system_prompt=SYSTEM_PROMPT,
+    agent = Agent(model=OpenAIModel(model_id="gpt-6-luna"), system_prompt=SYSTEM_PROMPT,
                   tools=TOOLS, hooks=[tg.Neo4jDecisionRecorder(session_id="chat")],
                   callback_handler=None)
     print("\n" + "=" * 64)

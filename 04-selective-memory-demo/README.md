@@ -83,7 +83,7 @@ The four memory types run through the whole series:
 
 The test conversation mixes **5 keepers** (2 facts, 2 preferences, 1 episode) with **3 decoys** to throw away (small talk, a passing opinion, ephemeral weather). The score is **selection recall**: how many of the 5 keepers a mechanism stored, checked deterministically (no LLM judge). The decoys are there so a mechanism cannot win by hoarding.
 
-All three run on the native `MemoryManager`; what changes is who writes the keep/throw-away policy. From 20 runs each for A and B, repeated runs for C (gpt-4o-mini; recall varies run to run, your numbers will differ):
+All three run on the native `MemoryManager`; what changes is who writes the keep/throw-away policy. From 20 runs each for A and B, repeated runs for C (on the previous default model, since retired; recall varies run to run, your numbers will differ):
 
 | Mechanism | Selection recall | Who owns the policy | When queryable |
 |-----------|:---------------:|---------------------|----------------|

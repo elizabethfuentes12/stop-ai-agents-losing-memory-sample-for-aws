@@ -142,7 +142,7 @@ hg.create_index(driver, db)
 store = GatedGraphStore(driver, db, embedder)
 
 agent = Agent(
-    model=OpenAIModel(model_id="gpt-4o-mini"),
+    model=OpenAIModel(model_id="gpt-6-luna"),
     system_prompt="You are a travel assistant. Be concise: at most 3 sentences.",
     tools=REAL_TOOLS,
     memory_manager=MemoryManager(stores=[store], add_tool_config=MemoryAddToolConfig()),

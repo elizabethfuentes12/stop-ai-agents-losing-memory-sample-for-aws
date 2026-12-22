@@ -48,7 +48,7 @@ from strands.models.openai import OpenAIModel
 import agentcore_memory as acm
 from tools import search_flights, book_flight, best_time_to_visit
 
-MODEL = OpenAIModel(model_id="gpt-4o-mini")
+MODEL = OpenAIModel(model_id="gpt-6-luna")
 # To use Amazon Bedrock instead of OpenAI (no OpenAI key needed), comment the line
 # above and uncomment these:
 # from strands.models import BedrockModel

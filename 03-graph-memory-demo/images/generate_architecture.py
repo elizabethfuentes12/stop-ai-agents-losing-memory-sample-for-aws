@@ -63,7 +63,7 @@ rbox(ax, 1.4, 4.4, 2.2, 0.8, "User question",
      '"Who do I know connected\nto flights to Spain?"', SLATE, WHITE, 10, 8)
 
 # ── Agent ─────────────────────────────────────────────────────────────────────
-rbox(ax, 4.3, 4.4, 2.0, 0.8, "Strands Agent", "gpt-4o-mini", NAVY, WHITE, 11)
+rbox(ax, 4.3, 4.4, 2.0, 0.8, "Strands Agent", "gpt-6-luna", NAVY, WHITE, 11)
 
 arrow(ax, 2.52, 4.4, 3.3, 4.4, SLATE, label="asks")
 

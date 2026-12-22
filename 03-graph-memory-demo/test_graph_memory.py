@@ -45,7 +45,7 @@ if not os.getenv("OPENAI_API_KEY"):
 
 # --- Model: OpenAI by default so it runs locally with just an OPENAI_API_KEY (no AWS setup) ---
 # Using the OpenAI-compatible interface via the Strands SDK (not direct OpenAI usage)
-MODEL = OpenAIModel(model_id="gpt-4o-mini")  # api_key read from the OPENAI_API_KEY env var
+MODEL = OpenAIModel(model_id="gpt-6-luna")  # api_key read from the OPENAI_API_KEY env var
 
 # To run on Amazon Bedrock instead (no OpenAI key; uses your AWS credentials), comment the
 # two lines above and uncomment these:

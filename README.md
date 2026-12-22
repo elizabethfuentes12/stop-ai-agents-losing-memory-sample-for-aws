@@ -105,7 +105,7 @@ agent = Agent(
 
 **Research:** [MIRIX: Multi-Agent Memory System](https://arxiv.org/abs/2507.07957) (Wang & Chen, 2025), 6 memory types, +35% accuracy, state-of-the-art (SOTA) 85.4% on LOCOMO
 
-A planted conversation carries 5 items worth keeping (facts, preferences, an episode) and 3 decoys (small talk, a passing opinion, ephemeral weather). All three run on Strands' native `MemoryManager`; what changes is who writes the keep/throw-away policy. Deterministic scoring, real runs (gpt-4o-mini, your numbers will vary):
+A planted conversation carries 5 items worth keeping (facts, preferences, an episode) and 3 decoys (small talk, a passing opinion, ephemeral weather). All three run on Strands' native `MemoryManager`; what changes is who writes the keep/throw-away policy. Deterministic scoring, real runs (on the previous default model, since retired; your numbers will vary):
 
 | Mechanism | Selection recall | Who owns the policy | When queryable |
 |-----------|:---------------:|---------------------|----------------|
